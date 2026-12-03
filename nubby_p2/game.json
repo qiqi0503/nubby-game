@@ -1,0 +1,12 @@
+{
+  "deviceOrientation": "portrait",
+  "showStatusBar": false,
+  "openDataContext": "openDataContext",
+  "networkTimeout": {
+    "request": 10000,
+    "downloadFile": 30000
+  },
+  "subpackages": [
+    { "name": "assets", "root": "subpackages/assets/" }
+  ]
+}

@@ -1,0 +1,1956 @@
+{
+  "schema": "p2-asset-manifest-v2",
+  "generatedAt": "2026-11-24T22:03:58Z",
+  "source": "tools/p2_asset_scan.js（headless 运行时实际请求 + fs 核对 + drawImage 绘制打点）",
+  "note": "路径一律项目根相对（webgray/... 开头），可直接喂给打包/分包脚本。main = 当前加载策略下的首包集合（代码/字体/UI/钉子/音频/池外道具），chN = 第 N 章专用（该章池内道具图标 + 章节背景）。条目的 steps = 本次驱动中「真的被画出来」的步骤（title/ch1-aim/ch1-shop/...），为空表示预载了但没画过 —— 这是把 main 拆小、压进 4MB 的依据。",
+  "rule": {
+    "main": "code + fonts + audio + ui + pegs + 三章池之外的道具 + 未启用章节背景（标 unclassified）",
+    "chN": "items/<id>.png 且 id ∈ p2PoolIds(N)，以及 bg/ch<N>.png",
+    "steps": "drawImage 打点：@sprite → assets/sprites，item:* → assets/items，perk:* → assets/perks，font:* → assets/fonts"
+  },
+  "usage": {
+    "taggedImages": 1112,
+    "drawCalls": 40837,
+    "drawnPaths": 58,
+    "drawnBytes": 484820,
+    "notDrawnPaths": 71,
+    "notDrawnBytes": 7456292,
+    "byStep": {
+      "ch1-enter": {
+        "n": 39,
+        "bytes": 475796
+      },
+      "ch1-aim": {
+        "n": 36,
+        "bytes": 270030
+      },
+      "ch1-shop": {
+        "n": 4,
+        "bytes": 0
+      },
+      "pause": {
+        "n": 4,
+        "bytes": 0
+      },
+      "ch2-shop": {
+        "n": 4,
+        "bytes": 0
+      },
+      "ch3-shop": {
+        "n": 3,
+        "bytes": 0
+      },
+      "daily": {
+        "n": 3,
+        "bytes": 0
+      }
+    },
+    "byCat": {
+      "code": {
+        "n": 17,
+        "bytes": 1708731,
+        "drawnN": 0,
+        "drawnBytes": 0,
+        "notN": 17,
+        "notBytes": 1708731
+      },
+      "fonts": {
+        "n": 8,
+        "bytes": 383598,
+        "drawnN": 4,
+        "drawnBytes": 203140,
+        "notN": 4,
+        "notBytes": 180458
+      },
+      "ui": {
+        "n": 56,
+        "bytes": 1119681,
+        "drawnN": 41,
+        "drawnBytes": 186814,
+        "notN": 15,
+        "notBytes": 932867
+      },
+      "bg": {
+        "n": 17,
+        "bytes": 4379177,
+        "drawnN": 1,
+        "drawnBytes": 90588,
+        "notN": 16,
+        "notBytes": 4288589
+      },
+      "pegs": {
+        "n": 4,
+        "bytes": 271148,
+        "drawnN": 1,
+        "drawnBytes": 4278,
+        "notN": 3,
+        "notBytes": 266870
+      },
+      "items": {
+        "n": 11,
+        "bytes": 45651,
+        "drawnN": 0,
+        "drawnBytes": 0,
+        "notN": 11,
+        "notBytes": 45651
+      },
+      "audio": {
+        "n": 5,
+        "bytes": 33126,
+        "drawnN": 0,
+        "drawnBytes": 0,
+        "notN": 5,
+        "notBytes": 33126
+      },
+      "other": {
+        "n": 0,
+        "bytes": 0,
+        "drawnN": 0,
+        "drawnBytes": 0,
+        "notN": 0,
+        "notBytes": 0
+      }
+    }
+  },
+  "summary": {
+    "main": {
+      "n": 175,
+      "bytes": 4443599
+    },
+    "ch1": {
+      "n": 31,
+      "bytes": 1124411
+    },
+    "ch2": {
+      "n": 34,
+      "bytes": 1576979
+    },
+    "ch3": {
+      "n": 34,
+      "bytes": 1331119
+    }
+  },
+  "main": [
+    {
+      "path": "webgray/nubby_p2/index.html",
+      "bytes": 702881,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fonts.js",
+      "bytes": 174396,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/items_upgrade.js",
+      "bytes": 128691,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/data.js",
+      "bytes": 88100,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/bosses.js",
+      "bytes": 81154,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/perks.js",
+      "bytes": 74651,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/summons.js",
+      "bytes": 68253,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/items_extra.js",
+      "bytes": 63555,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/claw.js",
+      "bytes": 59987,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/art.js",
+      "bytes": 51154,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/items_core.js",
+      "bytes": 45891,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/blackmarket.js",
+      "bytes": 41541,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/foods.js",
+      "bytes": 40009,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/events.js",
+      "bytes": 33966,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/_framework.js",
+      "bytes": 26516,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/sounds.js",
+      "bytes": 21855,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/modules/items_odds.js",
+      "bytes": 6131,
+      "exists": true,
+      "cat": "code"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_PegNum.webp",
+      "bytes": 73112,
+      "exists": true,
+      "cat": "fonts",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_FlyNumMed.webp",
+      "bytes": 66566,
+      "exists": true,
+      "cat": "fonts"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_ComicSansLarge.webp",
+      "bytes": 59094,
+      "exists": true,
+      "cat": "fonts",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_ComicSansMedLarge.webp",
+      "bytes": 45022,
+      "exists": true,
+      "cat": "fonts"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_RoundInfo.webp",
+      "bytes": 44790,
+      "exists": true,
+      "cat": "fonts",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_ItemName.webp",
+      "bytes": 38468,
+      "exists": true,
+      "cat": "fonts"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_ComicSansMed.webp",
+      "bytes": 30402,
+      "exists": true,
+      "cat": "fonts"
+    },
+    {
+      "path": "webgray/nubby/assets/fonts/fnt_ComicSansSmall.webp",
+      "bytes": 26144,
+      "exists": true,
+      "cat": "fonts",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/chars/sv6.png",
+      "bytes": 366972,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/chars/sv11.png",
+      "bytes": 272196,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/chars/sv0.png",
+      "bytes": 223199,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gameframe_idle.webp",
+      "bytes": 61666,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/pipesl.webp",
+      "bytes": 18900,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/pipesr.webp",
+      "bytes": 18584,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/progbarbase.webp",
+      "bytes": 13172,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_0.png",
+      "bytes": 6330,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_11.png",
+      "bytes": 6330,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_4.png",
+      "bytes": 5966,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_8.png",
+      "bytes": 5860,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_5.png",
+      "bytes": 5845,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_3.png",
+      "bytes": 5836,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_1.png",
+      "bytes": 5830,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_10.png",
+      "bytes": 5825,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_7.png",
+      "bytes": 5783,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_6.png",
+      "bytes": 5774,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_2.png",
+      "bytes": 5675,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/original/Sprites/spr_FrozenItem_9.png",
+      "bytes": 5446,
+      "exists": true,
+      "cat": "ui"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gridcell.webp",
+      "bytes": 4878,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/tony_idle_neutral_0.webp",
+      "bytes": 4210,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/tony_idle_neutral_1.webp",
+      "bytes": 3940,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/roundinfobox1.webp",
+      "bytes": 3466,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_05.webp",
+      "bytes": 2680,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/lockedslot_0.webp",
+      "bytes": 2678,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_07.webp",
+      "bytes": 2660,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_11.webp",
+      "bytes": 2656,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_10.webp",
+      "bytes": 2650,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_01.webp",
+      "bytes": 2646,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_04.webp",
+      "bytes": 2638,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_08.webp",
+      "bytes": 2636,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_03.webp",
+      "bytes": 2598,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_06.webp",
+      "bytes": 2596,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_02.webp",
+      "bytes": 2580,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_09.webp",
+      "bytes": 2564,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/gears_00.webp",
+      "bytes": 2546,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/jumble.webp",
+      "bytes": 2082,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/launcher.webp",
+      "bytes": 2070,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/pause.webp",
+      "bytes": 1620,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_0.webp",
+      "bytes": 1276,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_3.webp",
+      "bytes": 1228,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_5.webp",
+      "bytes": 1228,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_2.webp",
+      "bytes": 1214,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_4.webp",
+      "bytes": 1214,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_1.webp",
+      "bytes": 1212,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_6.webp",
+      "bytes": 1188,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_8.webp",
+      "bytes": 1188,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_7.webp",
+      "bytes": 1160,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_9.webp",
+      "bytes": 1128,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_11.webp",
+      "bytes": 1128,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_10.webp",
+      "bytes": 1124,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_12.webp",
+      "bytes": 1112,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_14.webp",
+      "bytes": 1096,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/livesiconfull_13.webp",
+      "bytes": 1088,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/coin.webp",
+      "bytes": 344,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/tarsymbol.webp",
+      "bytes": 170,
+      "exists": true,
+      "cat": "ui",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/zonebg_factory.webp",
+      "bytes": 236920,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/playspace.webp",
+      "bytes": 90588,
+      "exists": true,
+      "cat": "bg",
+      "steps": [
+        "ch1-enter",
+        "ch1-aim"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_8.webp",
+      "bytes": 3128,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_7.webp",
+      "bytes": 3092,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_6.webp",
+      "bytes": 2998,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_9.webp",
+      "bytes": 2916,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_10.webp",
+      "bytes": 2290,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_5.webp",
+      "bytes": 2230,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_4.webp",
+      "bytes": 1162,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_3.webp",
+      "bytes": 876,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_2.webp",
+      "bytes": 302,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_1.webp",
+      "bytes": 86,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_0.webp",
+      "bytes": 40,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/ebgo_factorysmoke_11.webp",
+      "bytes": 40,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/bg/ch4.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "bg",
+      "unclassified": "第 4 章背景暂未启用（首版只有 3 章）"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/bg/ch5.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "bg",
+      "unclassified": "第 5 章背景暂未启用（首版只有 3 章）"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/pegs/gem.png",
+      "bytes": 97763,
+      "exists": true,
+      "cat": "pegs"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/pegs/rock.png",
+      "bytes": 95246,
+      "exists": true,
+      "cat": "pegs"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/pegs/base.png",
+      "bytes": 73861,
+      "exists": true,
+      "cat": "pegs"
+    },
+    {
+      "path": "webgray/nubby/assets/sprites/pegbase.webp",
+      "bytes": 4278,
+      "exists": true,
+      "cat": "pegs",
+      "steps": [
+        "ch1-enter"
+      ]
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_Tardigrade.png",
+      "bytes": 6396,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_Mollusk.png",
+      "bytes": 5524,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_MysteryBoxComn.png",
+      "bytes": 5022,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_Pedro.png",
+      "bytes": 4964,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_PickleRat.png",
+      "bytes": 4783,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_FriendlyRock.png",
+      "bytes": 4461,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_WinglessFly.png",
+      "bytes": 4096,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_Yeti.png",
+      "bytes": 3453,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_ToyFish.png",
+      "bytes": 3271,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_I_Nose.png",
+      "bytes": 3239,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/items/spr_T2.png",
+      "bytes": 442,
+      "exists": true,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/au_ShopOpen.ogg",
+      "bytes": 8027,
+      "exists": true,
+      "cat": "audio"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/au_AimNubby.ogg",
+      "bytes": 7023,
+      "exists": true,
+      "cat": "audio"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/au_ButtonPress.ogg",
+      "bytes": 6606,
+      "exists": true,
+      "cat": "audio"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/au_PegMerge.ogg",
+      "bytes": 5929,
+      "exists": true,
+      "cat": "audio"
+    },
+    {
+      "path": "webgray/nubby/assets/audio/au_TooExpensive.ogg",
+      "bytes": 5541,
+      "exists": true,
+      "cat": "audio"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_00.png",
+      "bytes": 9475,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_01.png",
+      "bytes": 16496,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_02.png",
+      "bytes": 10428,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_03.png",
+      "bytes": 13329,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_04.png",
+      "bytes": 14256,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_05.png",
+      "bytes": 15218,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_06.png",
+      "bytes": 17579,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_07.png",
+      "bytes": 16206,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_08.png",
+      "bytes": 9007,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_09.png",
+      "bytes": 7815,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/explosion_10.png",
+      "bytes": 3254,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/fire_ring.png",
+      "bytes": 17888,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/fire_ring_lime.png",
+      "bytes": 18501,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/fire_ring_p1white.png",
+      "bytes": 12531,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_00.png",
+      "bytes": 2859,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_01.png",
+      "bytes": 3308,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_02.png",
+      "bytes": 3296,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_03.png",
+      "bytes": 2940,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_04.png",
+      "bytes": 3310,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_05.png",
+      "bytes": 3425,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_06.png",
+      "bytes": 3057,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_07.png",
+      "bytes": 3405,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_08.png",
+      "bytes": 3329,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_09.png",
+      "bytes": 2982,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_10.png",
+      "bytes": 3303,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/nuclear_waste_11.png",
+      "bytes": 3327,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/particle_sun.png",
+      "bytes": 635,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/particle_sun_01.png",
+      "bytes": 480,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/particle_sun_02.png",
+      "bytes": 326,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/particle_sun_03.png",
+      "bytes": 237,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegfx_copy.png",
+      "bytes": 7883,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegfx_double.png",
+      "bytes": 9725,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegfx_halve.png",
+      "bytes": 8299,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegfx_max.png",
+      "bytes": 10252,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegfx_set.png",
+      "bytes": 9199,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/shock_00.png",
+      "bytes": 6147,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/shock_01.png",
+      "bytes": 8115,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/shock_02.png",
+      "bytes": 6869,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/slot_light_0.png",
+      "bytes": 1003,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/slot_light_1.png",
+      "bytes": 1514,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_00.png",
+      "bytes": 7835,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_01.png",
+      "bytes": 9573,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_02.png",
+      "bytes": 14991,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_03.png",
+      "bytes": 14707,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_04.png",
+      "bytes": 15178,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/sm_explosion_05.png",
+      "bytes": 15918,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_00.png",
+      "bytes": 18195,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_01.png",
+      "bytes": 17525,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_02.png",
+      "bytes": 14727,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_03.png",
+      "bytes": 12182,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_04.png",
+      "bytes": 12184,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/pegsmack_05.png",
+      "bytes": 12285,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/markpeg_00.png",
+      "bytes": 10253,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/markpeg_01.png",
+      "bytes": 11654,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/markpeg_02.png",
+      "bytes": 11528,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/godlight_00.png",
+      "bytes": 18918,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/godlight_01.png",
+      "bytes": 14347,
+      "exists": true,
+      "cat": "other"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/fx/godlight_02.png",
+      "bytes": 11788,
+      "exists": true,
+      "cat": "other"
+    }
+  ],
+  "ch1": [
+    {
+      "path": "webgray/nubby_p2/assets/p2/bg/ch1.png",
+      "bytes": 1124411,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/0.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/2.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/3.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/5.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/10.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/11.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/12.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/14.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/17.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/20.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/21.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/22.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/24.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/29.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/30.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/32.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/33.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/35.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/37.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/40.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/41.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/44.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/48.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/49.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/51.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/52.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/55.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/56.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/58.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/59.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    }
+  ],
+  "ch2": [
+    {
+      "path": "webgray/nubby_p2/assets/p2/bg/ch2.png",
+      "bytes": 1576979,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/1.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/4.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/6.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/7.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/8.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/9.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/13.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/15.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/16.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/23.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/27.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/31.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/34.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/36.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/42.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/43.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/45.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/46.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/47.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/50.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/53.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/54.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/60.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/65.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/66.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/67.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/129.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/136.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/137.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/138.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/146.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/149.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/151.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    }
+  ],
+  "ch3": [
+    {
+      "path": "webgray/nubby_p2/assets/p2/bg/ch3.png",
+      "bytes": 1331119,
+      "exists": true,
+      "cat": "bg"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/18.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/19.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/25.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/26.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/28.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/38.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/39.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/57.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/61.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/62.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/63.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/64.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/81.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/139.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/140.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/141.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/142.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/143.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/144.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/145.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/147.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/148.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/172.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/173.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/174.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/175.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/176.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/177.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/178.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/179.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/181.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/182.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    },
+    {
+      "path": "webgray/nubby_p2/assets/p2/items/183.png",
+      "bytes": 0,
+      "exists": false,
+      "cat": "items"
+    }
+  ]
+}

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nubby 复刻 · v0.2</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0c10;color:#e8eaf0;
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+  #wrap{position:relative}
+  canvas{display:block;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.65)}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<script>
+/* =========================================================
+   Nubby's Number Factory —— 玩法复刻 v0.2
+   核心：
+     钉子 = 2 的倍数；撞（pop）→ 拿分 → 钉子值减半
+     配额逐轮递增；达不到就爆太阳（游戏结束）
+     7 槽道具 / 商店 / Perk
+   ========================================================= */
+const W = 900, H = 980;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+cv.width = W; cv.height = H;
+
+const COL_X0 = 120, COL_DX = 132, ROW_Y0 = 150, ROW_DY = 74;
+const PEG_R = 15;
+
+/* ---------------- 道具定义 ---------------- */
+const ITEM_DEFS = {
+  asbestos:      {name:'石棉',       rare:'common',        desc:'发射时：随机一个钉子 +20 分'},
+  glasses:       {name:'伪装眼镜',   rare:'common',        desc:'发射时：直接 pop 2 个随机钉子'},
+  cactus:        {name:'仙人掌',     rare:'common',        desc:'发射时：召唤 1 根刺，落地 pop 1 个钉子'},
+  fingerpuppet:  {name:'手指玩偶',   rare:'common',        desc:'每次弹跳 +1 分'},
+  flamethrower:  {name:'火焰喷射器', rare:'common',        desc:'发射时：爆炸周围 8 个钉子'},
+  seal:          {name:'快乐海豹',   rare:'common',        desc:'发射时：pop 2 个钉子但不清零'},
+  kazoo:         {name:'卡祖笛',     rare:'common',        desc:'每 1.5 秒加倍一个随机钉子'},
+  pants:         {name:'裤子',       rare:'common',        desc:'发射时：pop 1 个钉子，给双倍分'},
+  rock:          {name:'友好的石头', rare:'common',        desc:'发射时：加倍 4 个 <32 的钉子'},
+  seacucumber:   {name:'海参',       rare:'rare',          desc:'每 pop 一格空位 +3 分'},
+  flyagaric:     {name:'毒蝇伞',     rare:'corrupted',     desc:'总分 ×1.2'},
+  uranium:       {name:'铀棒',       rare:'common',        desc:'每次弹跳：爆炸周围 4 个钉子'},
+  lobster:       {name:'龙虾钳',     rare:'rare',          desc:'每 pop 一个钉子 +5 分'},
+  horsepill:     {name:'马药丸',     rare:'ultra',         desc:'25% 概率加倍最高值钉子'},
+};
+
+const PERK_DEFS = {
+  buckshot: {name:'鹿弹', desc:'第一个被 pop 的钉子是最高值 → 触发槽位 1、2 各两次'},
+  chaotic:  {name:'混沌', desc:'每秒触发一个随机道具'},
+  raygun:   {name:'射线枪', desc:'25% 概率在钉子被完全 pop 后触发槽位 3'},
+};
+
+/* ---------------- 商店池 ---------------- */
+const SHOP_POOL = Object.keys(ITEM_DEFS);
+
+/* ---------------- 状态 ---------------- */
+let S = null;
+
+function freshState(){
+  return {
+    round: 1,
+    quota: 60,
+    score: 0,
+    coins: 0,
+    items: [],          // 道具 id 数组（最多 7）
+    perk: null,
+    pegs: [],
+    ball: null,
+  trail: [],
+    launched: false,
+    phase: 'idle',      // idle | flying | settle | shop | over | win
+    settleT: 0,
+    shake: 0,
+    floaters: [],
+    tickAcc: 0,
+    bounces: 0,
+    firstPopDone: false,
+    lastEvent: '',
+    shopChoices: [],
+    shopT: 0,
+    bgHue: 0,
+    totalPops: 0,
+  };
+}
+
+/* ---------------- 钉子生成 ---------------- */
+function makePegs(){
+  const pegs = [];
+  const rows = 9, cols = 6;
+  for (let r = 0; r < rows; r++){
+    for (let c = 0; c < cols; c++){
+      const x = COL_X0 + c * COL_DX + (r % 2 ? 66 : 0);
+      const y = ROW_Y0 + r * ROW_DY;
+      // 值：2 最常见，越往下越大
+      const depth = r / (rows - 1);
+      const roll = Math.random();
+      let v;
+      if (roll < 0.42 - depth * 0.15) v = 2;
+      else if (roll < 0.72 - depth * 0.10) v = 4;
+      else if (roll < 0.88) v = 8;
+      else if (roll < 0.965) v = 16;
+      else v = 32;
+      pegs.push({x, y, v, base: v, alive: true, hit: 0, pulse: 0});
+    }
+  }
+  return pegs;
+}
+
+/* ---------------- 工具 ---------------- */
+function fmt(n){
+  n = Math.round(n);
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+}
+function alivePegs(){ return S.pegs.filter(p => p.alive); }
+function pegColor(v){
+  if (v <= 2)  return '#3b82f6';
+  if (v <= 4)  return '#22c55e';
+  if (v <= 8)  return '#a855f7';
+  if (v <= 16) return '#f59e0b';
+  return '#ef4444';
+}
+function floatText(x, y, text, color){
+  S.floaters.push({x, y, text, color, life: 1, vy: -55});
+}
+
+/* ---------------- 核心：pop 一个钉子 ---------------- */
+function popPeg(p, opts){
+  if (!p || !p.alive) return 0;
+  opts = opts || {};
+  const gain = opts.double ? p.v * 2 : p.v;
+  S.score += gain;
+  S.totalPops++;
+
+  floatText(p.x, p.y, '+' + fmt(gain), pegColor(p.v));
+
+  if (!opts.keepValue){
+    p.v = Math.max(1, Math.floor(p.v / 2));
+  }
+  p.hit++;
+  p.pulse = 1;
+
+  // 首个钉子 → 鹿弹
+  if (!S.firstPopDone){
+    S.firstPopDone = true;
+    if (S.perk === 'buckshot'){
+      const top = alivePegs().reduce((a, b) => (b.v > a.v ? b : a), alivePegs()[0]);
+      if (top && top.v === p.v) {
+        triggerSlot(0); triggerSlot(0);
+        triggerSlot(1); triggerSlot(1);
+        S.lastEvent = '鹿弹！最高值钉子 → 槽 1/2 各两次';
+      }
+    }
+  }
+
+  // 龙虾钳：每 pop 一个钉子 +5
+  if (hasItem('lobster')) S.score += 5 * countItem('lobster');
+
+  // 射线枪
+  if (S.perk === 'raygun' && p.v <= 1 && Math.random() < 0.25) triggerSlot(2);
+
+  // 海参：空位给分
+  if (hasItem('seacucumber') && p.v <= 1){
+    S.score += 3 * countItem('seacucumber');
+    floatText(p.x, p.y - 26, '+3 海参', '#38bdf8');
+  }
+
+  // 马药丸
+  if (hasItem('horsepill') && Math.random() < 0.25){
+    const ap = alivePegs();
+    if (ap.length){
+      const top = ap.reduce((a, b) => (b.v > a.v ? b : a), ap[0]);
+      top.v *= 2; top.pulse = 1;
+      floatText(top.x, top.y, '翻倍!', '#fbbf24');
+    }
+  }
+  return gain;
+}
+
+function hasItem(id){ return S.items.includes(id); }
+function countItem(id){ return S.items.filter(x => x === id).length; }
+
+function triggerSlot(i){
+  const id = S.items[i];
+  if (!id) return;
+  fireItem(id, i);
+}
+
+/* ---------------- 道具触发 ---------------- */
+function fireItem(id, slot){
+  const ap = alivePegs();
+  switch (id){
+    case 'asbestos': {
+      if (!ap.length) return;
+      const p = ap[Math.floor(Math.random() * ap.length)];
+      p.v += 20; p.pulse = 1;
+      floatText(p.x, p.y, '+20 石棉', '#f97316');
+      break;
+    }
+    case 'glasses': {
+      for (let k = 0; k < 2; k++){
+        const list = alivePegs();
+        if (list.length) popPeg(list[Math.floor(Math.random() * list.length)]);
+      }
+      break;
+    }
+    case 'cactus': {
+      if (!ap.length) return;
+      const p = ap[Math.floor(Math.random() * ap.length)];
+      popPeg(p);
+      break;
+    }
+    case 'flamethrower': {
+      if (!ap.length) return;
+      const cx = S.ball ? S.ball.x : W / 2;
+      const near = ap.map(p => ({p, d: Math.hypot(p.x - cx, p.y - (S.ball ? S.ball.y : 0))}))
+                      .sort((a, b) => a.d - b.d).slice(0, 8).map(o => o.p);
+      for (const p of near) popPeg(p);
+      break;
+    }
+    case 'seal': {
+      for (let k = 0; k < 2; k++){
+        const list = alivePegs();
+        if (list.length) popPeg(list[Math.floor(Math.random() * list.length)], {keepValue: true});
+      }
+      break;
+    }
+    case 'pants': {
+      if (!ap.length) return;
+      popPeg(ap[Math.floor(Math.random() * ap.length)], {double: true});
+      break;
+    }
+    case 'rock': {
+      const cand = ap.filter(p => p.v < 32).slice(0, 4);
+      for (const p of cand){ p.v *= 2; p.pulse = 1; floatText(p.x, p.y, '×2', '#22c55e'); }
+      break;
+    }
+    case 'kazoo': {
+      if (!ap.length) return;
+      const p = ap[Math.floor(Math.random() * ap.length)];
+      p.v *= 2; p.pulse = 1;
+      floatText(p.x, p.y, '×2 卡祖', '#a855f7');
+      break;
+    }
+    case 'uranium': {
+      if (!ap.length) return;
+      const cx = S.ball ? S.ball.x : W / 2;
+      const near = ap.map(p => ({p, d: Math.hypot(p.x - cx, p.y - (S.ball ? S.ball.y : 0))}))
+                      .sort((a, b) => a.d - b.d).slice(0, 4).map(o => o.p);
+      for (const p of near) popPeg(p);
+      break;
+    }
+    default: break;
+  }
+}
+
+/* ---------------- 发射 ---------------- */
+function launch(){
+  if (S.phase !== 'idle' && S.phase !== undefined) {
+    if (S.phase !== 'idle') return;
+  }
+  S.phase = 'flying';
+  S.launched = true;
+  S.bounces = 0;
+  S.firstPopDone = false;
+  S.tickAcc = 0;
+  S.trail = [];
+
+  S.ball = {
+    x: W / 2 + (Math.random() - 0.5) * 200,
+    y: 70,
+    vx: (Math.random() - 0.5) * 260,
+    vy: 20,
+    r: 13,
+  };
+
+  // 发射时触发的道具
+  for (let i = 0; i < S.items.length; i++) fireItem(S.items[i], i);
+}
+
+/* ---------------- 物理 / 更新 ---------------- */
+function update(dt){
+  if (S.phase === 'flying' && S.ball){
+    const b = S.ball;
+    b.vy += 450 * dt;
+    S.trail.push({x: b.x, y: b.y});
+    if (S.trail.length > 14) S.trail.shift();
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+
+    // 墙
+    if (b.x < b.r){ b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; S.bounces++; onBounce(); }
+    if (b.x > W - b.r){ b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.9; S.bounces++; onBounce(); }
+    if (b.y < 60){ b.y = 60; b.vy = Math.abs(b.vy) * 0.9; }
+
+    // 钉子
+    for (const p of S.pegs){
+      if (!p.alive) continue;
+      const dx = b.x - p.x, dy = b.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < b.r + PEG_R){
+        const nx = d ? dx / d : 0, ny = d ? dy / d : -1;
+        b.x = p.x + nx * (b.r + PEG_R + 0.8);
+        b.y = p.y + ny * (b.r + PEG_R + 0.8);
+        const dot = b.vx * nx + b.vy * ny;
+        b.vx = (b.vx - 2 * dot * nx) * 0.95 + (Math.random() - 0.5) * 260;
+        b.vy = (b.vy - 2 * dot * ny) * 0.95;
+        // 撞完一定向上弹开（弹珠感的关键）
+        if (b.vy > 0) b.vy = -Math.abs(b.vy) * 0.7;
+        // 保底水平速度，强制左右散开
+        if (Math.abs(b.vx) < 140) b.vx = (b.vx >= 0 ? 1 : -1) * 170;
+        // 水平速度封顶，别飞出画面
+        if (Math.abs(b.vx) > 620) b.vx = Math.sign(b.vx) * 620;
+        S.bounces++;
+        popPeg(p);
+        onBounce();
+      }
+    }
+
+    // 出界
+    if (b.y > H - 150){
+      S.ball = null;
+      settle();
+    }
+
+    // 定时道具（卡祖笛）
+    S.tickAcc += dt;
+    if (S.tickAcc >= 1.5){
+      S.tickAcc = 0;
+  S.trail = [];
+      for (let i = 0; i < S.items.length; i++){
+        if (S.items[i] === 'kazoo') fireItem('kazoo', i);
+      }
+      if (S.perk === 'chaotic'){
+        const i = Math.floor(Math.random() * Math.max(1, S.items.length));
+        triggerSlot(i);
+      }
+    }
+  }
+
+  if (S.phase === 'settle'){
+    S.settleT += dt;
+    if (S.settleT > 1.0) resolveRound();
+  }
+
+  if (S.phase === 'shop'){
+    S.shopT += dt;
+  }
+
+  // 视觉
+  for (const p of S.pegs) if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 3);
+  for (const f of S.floaters){ f.y += f.vy * dt; f.life -= dt * 1.3; }
+  S.floaters = S.floaters.filter(f => f.life > 0);
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 4);
+  S.bgHue += dt * 10;
+}
+
+function onBounce(){
+  if (hasItem('fingerpuppet')){
+    const add = 1 * countItem('fingerpuppet');
+    S.score += add;
+  }
+}
+
+/* ---------------- 结算 ---------------- */
+function settle(){
+  S.phase = 'settle';
+  S.settleT = 0;
+}
+
+function resolveRound(){
+  const ok = S.score >= S.quota;
+  if (!ok){
+    S.phase = 'over';
+    return;
+  }
+  // 过关：拿钱 → 商店
+  S.coins += 4 + S.round * 2;
+  S.phase = 'shop';
+  S.shopT = 0;
+  S.shopChoices = pickShop(3);
+}
+
+function pickShop(n){
+  const pool = SHOP_POOL.slice();
+  // 优先给玩家还没有的、且槽位没满
+  const out = [];
+  while (out.length < n && pool.length){
+    const i = Math.floor(Math.random() * pool.length);
+    const id = pool.splice(i, 1)[0];
+    out.push(id);
+  }
+  return out;
+}
+
+function buyItem(id){
+  const cost = itemCost(id);
+  if (S.coins < cost) { S.shopMsg = '钱不够'; return; }
+  if (S.items.length >= 7){ S.shopMsg = '槽位已满（7/7）'; return; }
+  S.coins -= cost;
+  S.items.push(id);
+  S.shopMsg = '';
+  nextRound();
+}
+
+function skipShop(){
+  nextRound();
+}
+
+function nextRound(){
+  S.round++;
+  // 配额曲线
+  S.quota = Math.round(60 * Math.pow(1.9, S.round - 1));
+  S.score = 0;
+  S.pegs = makePegs();
+  S.ball = null;
+  S.phase = 'idle';
+  S.floaters = [];
+  S.features = {};
+  S.firstPopDone = false;
+  S.totalPops = 0;
+  // 每轮给一次 Perk（第 3 轮起，且还没有）
+  if (!S.perk && S.round === 3){
+    S.perk = 'buckshot';
+    S.shopMsg = '获得 Perk：鹿弹';
+  }
+}
+
+function itemCost(id){
+  const r = ITEM_DEFS[id].rare;
+  if (r === 'common') return 3;
+  if (r === 'rare') return 5;
+  if (r === 'ultra') return 7;
+  return 6;
+}
+
+/* ---------------- 渲染 ---------------- */
+function draw(){
+  const sh = S.shake > 0 ? (Math.random() - 0.5) * S.shake * 12 : 0;
+  ctx.save();
+  ctx.translate(sh, sh);
+
+  // 背景
+  ctx.fillStyle = '#0a0c10';
+  ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.strokeStyle = 'rgba(255,255,255,.03)';
+  for (let x = 0; x <= W; x += 45){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+
+  drawPegs();
+  drawBall();
+  drawFloaters();
+  drawHud();
+  drawItems();
+  drawBottom();
+  if (S.phase === 'shop') drawShop();
+  if (S.phase === 'over') drawOver();
+
+  ctx.restore();
+}
+
+function drawPegs(){
+  for (const p of S.pegs){
+    if (!p.alive) continue;
+    const c = pegColor(p.v);
+    const r = PEG_R * (1 + p.pulse * 0.5);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r + 9, 0, Math.PI * 2);
+    ctx.fillStyle = c + '20';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = c;
+    ctx.fill();
+    ctx.fillStyle = '#0a0c10';
+    ctx.font = 'bold 12px -apple-system,"PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(p.v), p.x, p.y + 0.5);
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+function drawBall(){
+  const b = S.ball;
+  if (!b) return;
+  // 拖尾
+  if (S.trail && S.trail.length > 1){
+    for (let i = 0; i < S.trail.length; i++){
+      const a = (i / S.trail.length) * 0.35;
+      ctx.beginPath();
+      ctx.arc(S.trail[i].x, S.trail[i].y, 3 + (i / S.trail.length) * 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251,191,36,' + a.toFixed(3) + ')';
+      ctx.fill();
+    }
+  }
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r + 8, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(251,191,36,.18)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fill();
+  ctx.fillStyle = '#0a0c10';
+  ctx.beginPath(); ctx.arc(b.x - 4, b.y - 3, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x + 4, b.y - 3, 2.2, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawFloaters(){
+  for (const f of S.floaters){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.fillStyle = f.color;
+    ctx.font = 'bold 20px -apple-system,"PingFang SC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
+  }
+}
+
+function drawHud(){
+  // 左：轮次
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '14px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('第 ' + S.round + ' 轮', 30, 42);
+  ctx.fillStyle = '#e8eaf0';
+  ctx.font = 'bold 30px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('配额 ' + fmt(S.quota), 30, 78);
+
+  // 中：本局分数
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '14px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('本轮分数', W / 2, 42);
+  const ratio = S.score / S.quota;
+  ctx.fillStyle = ratio >= 1 ? '#22c55e' : (ratio >= 0.6 ? '#fbbf24' : '#ef4444');
+  ctx.font = 'bold 44px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText(fmt(S.score), W / 2, 86);
+
+  // 右：金币
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '14px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('金币', W - 30, 42);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 30px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('◉ ' + S.coins, W - 30, 78);
+
+  // Perk
+  if (S.perk){
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#c084fc';
+    ctx.font = '13px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText('PERK · ' + PERK_DEFS[S.perk].name, W / 2, 112);
+  }
+
+  // 事件提示
+  if (S.lastEvent && S.phase === 'flying'){
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f472b6';
+    ctx.font = 'bold 16px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText(S.lastEvent, W / 2, 134);
+  }
+}
+
+function drawItems(){
+  const y = 800, w = 108, h = 62, gap = 8;
+  const total = 7 * w + 6 * gap;
+  let x = (W - total) / 2;
+  ctx.textAlign = 'center';
+  for (let i = 0; i < 7; i++){
+    const id = S.items[i];
+    ctx.beginPath();
+    roundRect(x, y, w, h, 8);
+    ctx.fillStyle = id ? '#161b26' : '#0f131b';
+    ctx.fill();
+    ctx.strokeStyle = id ? rareColor(ITEM_DEFS[id].rare) : '#1e2533';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (id){
+      ctx.fillStyle = rareColor(ITEM_DEFS[id].rare);
+      ctx.font = 'bold 14px -apple-system,"PingFang SC",sans-serif';
+      ctx.fillText(ITEM_DEFS[id].name, x + w / 2, y + 26);
+      ctx.fillStyle = '#7c8798';
+      ctx.font = '10px -apple-system,"PingFang SC",sans-serif';
+      ctx.fillText('槽 ' + (i + 1), x + w / 2, y + 46);
+    } else {
+      ctx.fillStyle = '#2a3242';
+      ctx.font = '12px -apple-system,"PingFang SC",sans-serif';
+      ctx.fillText('空', x + w / 2, y + h / 2 + 4);
+    }
+    x += w + gap;
+  }
+}
+
+function rareColor(r){
+  if (r === 'common') return '#94a3b8';
+  if (r === 'rare') return '#38bdf8';
+  if (r === 'ultra') return '#f472b6';
+  return '#a3e635';
+}
+
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBottom(){
+  if (S.phase === 'shop' || S.phase === 'over') return;
+
+  const label = S.phase === 'idle' ? '发射 Nubby'
+              : S.phase === 'flying' ? '弹跳中…'
+              : '结算中…';
+  const canClick = S.phase === 'idle';
+  const bw = 300, bh = 62, bx = (W - bw) / 2, by = 880;
+
+  ctx.beginPath();
+  roundRect(bx, by, bw, bh, 14);
+  ctx.fillStyle = canClick ? '#fbbf24' : '#1a2030';
+  ctx.fill();
+  ctx.fillStyle = canClick ? '#0a0c10' : '#4b5563';
+  ctx.font = 'bold 22px -apple-system,"PingFang SC",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, W / 2, by + bh / 2 + 1);
+  ctx.textBaseline = 'alphabetic';
+
+  btnArea = {x:bx, y:by, w:bw, h:bh};
+}
+
+function drawShop(){
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,8,12,.92)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#22c55e';
+  ctx.font = 'bold 34px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('✅ 第 ' + S.round + ' 轮达标', W / 2, 150);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '17px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('金币 ◉ ' + S.coins + '　·　槽位 ' + S.items.length + '/7', W / 2, 185);
+
+  const cardW = 240, cardH = 260, gap = 26;
+  const totalW = 3 * cardW + 2 * gap;
+  let x = (W - totalW) / 2;
+  const y = 240;
+  shopCardAreas = [];
+
+  for (const id of S.shopChoices){
+    const def = ITEM_DEFS[id];
+    const rc = rareColor(def.rare);
+    ctx.beginPath(); roundRect(x, y, cardW, cardH, 14);
+    ctx.fillStyle = '#131926'; ctx.fill();
+    ctx.strokeStyle = rc; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = rc;
+    ctx.font = 'bold 20px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText(def.name, x + cardW / 2, y + 46);
+    ctx.fillStyle = '#5c6879';
+    ctx.font = '11px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText({common:'普通', rare:'稀有', ultra:'超稀有', corrupted:'腐化'}[def.rare] || def.rare,
+                 x + cardW / 2, y + 68);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '13px -apple-system,"PingFang SC",sans-serif';
+    wrapText(def.desc, x + 16, y + 108, cardW - 32, 20);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 18px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText('◉ ' + itemCost(id), x + cardW / 2, y + cardH - 26);
+
+    shopCardAreas.push({x, y, w:cardW, h:cardH, id});
+    x += cardW + gap;
+  }
+
+  // 跳过
+  const sx = W / 2 - 90, sy = y + cardH + 36;
+  ctx.beginPath(); roundRect(sx, sy, 180, 46, 10);
+  ctx.fillStyle = '#1a2030'; ctx.fill();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '16px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('跳过商店', W / 2, sy + 30);
+  shopSkipArea = {x:sx, y:sy, w:180, h:46};
+
+  if (S.shopMsg){
+    ctx.fillStyle = '#f87171';
+    ctx.font = '15px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillText(S.shopMsg, W / 2, sy + 76);
+  }
+  ctx.restore();
+}
+
+function wrapText(text, x, y, maxW, lh){
+  const oldAlign = ctx.textAlign;
+  ctx.textAlign = 'left';
+  const chars = [...text];
+  let line = '', yy = y;
+  for (const ch of chars){
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxW && line){
+      ctx.fillText(line, x, yy);
+      line = ch; yy += lh;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, yy);
+  ctx.textAlign = oldAlign;
+}
+
+function drawOver(){
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,6,10,.94)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ef4444';
+  ctx.font = 'bold 46px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('☀ 太阳爆炸了', W / 2, H / 2 - 70);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '20px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('第 ' + S.round + ' 轮：' + fmt(S.score) + ' / 配额 ' + fmt(S.quota), W / 2, H / 2 - 20);
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '16px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('坚持了 ' + (S.round - 1) + ' 轮', W / 2, H / 2 + 20);
+
+  const bw = 220, bh = 56, bx = (W - bw) / 2, by = H / 2 + 70;
+  ctx.beginPath(); roundRect(bx, by, bw, bh, 12);
+  ctx.fillStyle = '#fbbf24'; ctx.fill();
+  ctx.fillStyle = '#0a0c10';
+  ctx.font = 'bold 20px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('再来一局', W / 2, by + bh / 2 + 1);
+  overRestartArea = {x:bx, y:by, w:bw, h:bh};
+  ctx.restore();
+}
+
+/* ---------------- 主循环 ---------------- */
+let btnArea = null, shopCardAreas = [], shopSkipArea = null, overRestartArea = null;
+let last = performance.now();
+
+function loop(t){
+  const dt = 1 / 60;
+  last = t;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------------- 输入 ---------------- */
+function toCanvas(e){
+  const rect = cv.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) / rect.width * W,
+    y: (e.clientY - rect.top) / rect.height * H,
+  };
+}
+function inRect(p, r){ return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
+
+cv.addEventListener('click', e => {
+  const p = toCanvas(e);
+  if (S.phase === 'shop'){
+    for (const c of shopCardAreas) if (inRect(p, c)) { buyItem(c.id); return; }
+    if (inRect(p, shopSkipArea)) { skipShop(); return; }
+    return;
+  }
+  if (S.phase === 'over'){
+    if (inRect(p, overRestartArea)) { S = freshState(); S.pegs = makePegs(); return; }
+    return;
+  }
+  if (inRect(p, btnArea) && S.phase === 'idle') launch();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space'){
+    e.preventDefault();
+    if (S.phase === 'idle') launch();
+    else if (S.phase === 'shop') skipShop();
+    else if (S.phase === 'over'){ S = freshState(); S.pegs = makePegs(); }
+  }
+});
+
+/* ---------------- 启动 ---------------- */
+S = freshState();
+S.pegs = makePegs();
+S.phase = 'idle';
+requestAnimationFrame(loop);
+
+function fit(){
+  const s = Math.min(window.innerWidth / W, window.innerHeight / H, 1);
+  cv.style.width = (W * s) + 'px';
+  cv.style.height = (H * s) + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
